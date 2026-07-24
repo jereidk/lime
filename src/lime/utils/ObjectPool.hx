@@ -143,12 +143,21 @@ import haxe.ds.ObjectMap;
    	**/
 	public function release(object:T):Void
 	{
-		#if debug
+		// Guarded so release() is safe to call with a null or untracked
+		// object in every build, not just #if debug -- letting it through
+		// reaches clean(object) (e.g. FilterRenderer.matrixPool's
+		// (m) -> m.identity()) with a null/foreign object, a null pointer
+		// dereference with no Haxe-level exception to catch it.
 		if (object == null || !__pool.exists(object))
 		{
+			#if debug
 			Log.error("Object is not a member of the pool");
+			#end
+			return;
 		}
-		else if (!__pool.get(object))
+
+		#if debug
+		if (!__pool.get(object))
 		{
 			Log.error("Object has already been released");
 		}
